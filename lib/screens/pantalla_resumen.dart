@@ -15,6 +15,7 @@ import 'package:provider/provider.dart';
 import '../colores.dart';
 import '../models/opcion_viaje.dart';
 import '../models/reserva_model.dart';
+import '../models/reservas_model.dart';
 import '../widgets/boton_inferior.dart';
 import '../widgets/cabecera_train_away.dart';
 import '../widgets/etiqueta.dart';
@@ -52,7 +53,39 @@ class PantallaResumen extends StatelessWidget {
 
     // Si se cierra el diálogo con Atrás, el resultado es null.
     if (!context.mounted || respuesta == null) return;
-    context.go(respuesta ? '/reserva-confirmada' : '/reservar');
+    if (!respuesta) {
+      context.go('/reservar');
+      return;
+    }
+
+    final borrador = context.read<ReservaModel>();
+    final reservas = context.read<ReservasModel>();
+    if (reservas.guardando) return;
+    final reserva = borrador.reserva;
+
+    bool trayectoGuardado;
+    try {
+      trayectoGuardado = await reservas.guardar(reserva);
+    } catch (_) {
+      if (!context.mounted || ModalRoute.isCurrentOf(context) != true) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo guardar la reserva. Inténtalo de nuevo.'),
+        ),
+      );
+      return;
+    }
+
+    borrador.marcarConfirmada(reserva);
+    if (!context.mounted || ModalRoute.isCurrentOf(context) != true) return;
+    if (!trayectoGuardado) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Reserva guardada. No se pudo recordar el trayecto.'),
+        ),
+      );
+    }
+    context.go('/reserva-confirmada');
   }
 
   // Función auxiliar que dibuja una caja gris con un texto dentro.
@@ -80,6 +113,7 @@ class PantallaResumen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reserva = context.watch<ReservaModel>().reserva;
+    final guardando = context.watch<ReservasModel>().guardando;
 
     return Scaffold(
       appBar: const CabeceraTrainAway(),
@@ -109,10 +143,8 @@ class PantallaResumen extends StatelessWidget {
         ),
       ),
       bottomNavigationBar: BotonInferior(
-        texto: 'Confirmar',
-        alPulsar: () {
-          mostrarDialogoConfirmar(context);
-        },
+        texto: guardando ? 'Guardando...' : 'Confirmar',
+        alPulsar: guardando ? null : () => mostrarDialogoConfirmar(context),
       ),
     );
   }

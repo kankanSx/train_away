@@ -8,14 +8,29 @@ import 'reserva.dart';
 
 /// Reúne las elecciones del usuario durante el proceso de reserva.
 class ReservaModel extends ChangeNotifier {
-  Reserva _reserva = _reservaInicial();
+  ReservaModel({({int origen, int destino})? ultimoTrayecto})
+    : _ultimoTrayecto = ultimoTrayecto,
+      _reserva = _reservaInicial(ultimoTrayecto);
 
-  static Reserva _reservaInicial() {
+  ({int origen, int destino})? _ultimoTrayecto;
+  Reserva _reserva;
+  Reserva? _reservaConfirmada;
+
+  Reserva? get reservaConfirmada => _reservaConfirmada;
+
+  static Reserva _reservaInicial(({int origen, int destino})? trayecto) {
     final servicio = ServicioDatosMock();
     final estaciones = servicio.obtenerEstaciones();
+    final origen = estaciones.indexWhere(
+      (estacion) => estacion.id == trayecto?.origen,
+    );
+    final destino = estaciones.indexWhere(
+      (estacion) => estacion.id == trayecto?.destino,
+    );
+    final trayectoDisponible = origen >= 0 && destino >= 0 && origen != destino;
     return Reserva(
-      origen: estaciones[0],
-      destino: estaciones[1],
+      origen: estaciones[trayectoDisponible ? origen : 0],
+      destino: estaciones[trayectoDisponible ? destino : 1],
       pasajeros: 1,
       categoria: servicio.obtenerCategorias()[0],
       opciones: [],
@@ -75,9 +90,15 @@ class ReservaModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void marcarConfirmada(Reserva reserva) {
+    _reservaConfirmada = reserva;
+    _ultimoTrayecto = (origen: reserva.origen.id, destino: reserva.destino.id);
+  }
+
   // Volver atrás conserva las elecciones. Empezar otra reserva las reinicia.
   void iniciarNuevaReserva() {
-    _reserva = _reservaInicial();
+    _reservaConfirmada = null;
+    _reserva = _reservaInicial(_ultimoTrayecto);
     notifyListeners();
   }
 }

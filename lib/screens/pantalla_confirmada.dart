@@ -16,13 +16,19 @@ import '../widgets/boton_inferior.dart';
 import '../widgets/cabecera_train_away.dart';
 import '../widgets/menu_lateral.dart';
 
-class PantallaConfirmada extends StatelessWidget {
+class PantallaConfirmada extends StatefulWidget {
   const PantallaConfirmada({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final reserva = context.watch<ReservaModel>().reserva;
+  State<PantallaConfirmada> createState() => _PantallaConfirmadaState();
+}
 
+class _PantallaConfirmadaState extends State<PantallaConfirmada> {
+  // Conservamos los datos del viaje mientras se cierra esta pantalla.
+  late final reserva = context.read<ReservaModel>().reservaConfirmada!;
+
+  @override
+  Widget build(BuildContext context) {
     // Estilo de texto que usamos varias veces en esta pantalla.
     const TextStyle estiloTexto = TextStyle(
       fontWeight: FontWeight.bold,

@@ -67,7 +67,10 @@ GoRouter crearRouter() {
           ),
           GoRoute(
             path: '/reserva-confirmada',
-            redirect: _comprobarFechaYHora,
+            redirect: (context, estado) =>
+                context.read<ReservaModel>().reservaConfirmada == null
+                ? '/reservar'
+                : null,
             builder: (context, estado) => const PantallaConfirmada(),
           ),
           GoRoute(
@@ -76,8 +79,10 @@ GoRouter crearRouter() {
             routes: [
               GoRoute(
                 path: ':id',
-                builder: (context, estado) =>
-                    PantallaMisReservas(id: estado.pathParameters['id']),
+                builder: (context, estado) => PantallaDetalleReserva(
+                  key: ValueKey(estado.pathParameters['id']),
+                  id: int.tryParse(estado.pathParameters['id'] ?? ''),
+                ),
               ),
             ],
           ),

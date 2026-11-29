@@ -21,7 +21,7 @@ class BotonInferior extends StatelessWidget {
 
   // VoidCallback = una función que no recibe nada y no devuelve nada.
   // Así cada pantalla decide qué pasa al pulsar el botón.
-  final VoidCallback alPulsar;
+  final VoidCallback? alPulsar;
 
   // Si es true el botón va relleno de azul; si es false, solo con borde
   // (como el botón "Entendido" del diseño).

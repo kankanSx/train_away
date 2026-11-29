@@ -9,6 +9,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:train_away/main.dart';
+import 'package:train_away/models/reserva.dart';
+import 'package:train_away/models/reservas_model.dart';
+import 'package:train_away/services/base_datos_reservas.dart';
+import 'package:train_away/services/preferencias_trayecto.dart';
 
 void main() {
   final reservar = find.widgetWithText(ElevatedButton, 'Reservar');
@@ -16,7 +20,9 @@ void main() {
     tester,
   ) async {
     // Arrancamos la app.
-    await tester.pumpWidget(const TrainAwayApp());
+    await tester.pumpWidget(
+      TrainAwayApp(crearReservasModel: crearModeloDePrueba),
+    );
 
     // En la primera pantalla tiene que verse "Origen" y el botón "Reservar".
     expect(find.text('Origen'), findsOneWidget);
@@ -36,7 +42,9 @@ void main() {
   });
 
   testWidgets('No deja reservar con origen y destino iguales', (tester) async {
-    await tester.pumpWidget(const TrainAwayApp());
+    await tester.pumpWidget(
+      TrainAwayApp(crearReservasModel: crearModeloDePrueba),
+    );
 
     // Abrimos el desplegable de destino y elegimos la misma estación que origen.
     await tester.tap(find.text('Estación Sur de Barcelona'));
@@ -55,7 +63,9 @@ void main() {
   });
 
   testWidgets('Cancelar y confirmar una reserva', (tester) async {
-    await tester.pumpWidget(const TrainAwayApp());
+    await tester.pumpWidget(
+      TrainAwayApp(crearReservasModel: crearModeloDePrueba),
+    );
     await tester.tap(find.text('Con equipaje'));
     await tester.pump();
     await tester.tap(reservar);
@@ -106,13 +116,21 @@ void main() {
     await tester.ensureVisible(consultar);
     await tester.tap(consultar);
     await tester.pumpAndSettle();
-    expect(find.textContaining('reservas guardadas'), findsOneWidget);
+    await tester.tap(find.textContaining('Estación Norte de Madrid →'));
+    await tester.pumpAndSettle();
+    expect(find.text('Con equipaje'), findsOneWidget);
   });
 
   testWidgets('Cambiar entre Reservar y Mis reservas', (tester) async {
-    await tester.pumpWidget(const TrainAwayApp());
+    await tester.pumpWidget(
+      TrainAwayApp(
+        ultimoTrayecto: (origen: 2, destino: 3),
+        crearReservasModel: crearModeloDePrueba,
+      ),
+    );
     await tester.pumpAndSettle();
 
+    expect(find.text('Estación Central de Valencia'), findsOneWidget);
     final barra = find.byType(NavigationBar);
     expect(tester.widget<NavigationBar>(barra).selectedIndex, 0);
 
@@ -126,4 +144,29 @@ void main() {
     expect(tester.widget<NavigationBar>(barra).selectedIndex, 0);
     expect(find.text('Origen'), findsOneWidget);
   });
+}
+
+ReservasModel crearModeloDePrueba() => ReservasModel(
+  baseDatos: ReservasEnMemoria(),
+  preferencias: PreferenciasDePrueba(),
+);
+
+class ReservasEnMemoria extends BaseDatosReservas {
+  final filas = <Map<String, Object?>>[];
+
+  @override
+  Future<void> insertar(Reserva reserva) async {
+    filas.add({'id': filas.length + 1, ...reserva.toMap()});
+  }
+
+  @override
+  Future<List<Reserva>> listar() async => filas.map(Reserva.fromMap).toList();
+
+  @override
+  Future<Reserva?> buscarPorId(int id) async => Reserva.fromMap(filas[id - 1]);
+}
+
+class PreferenciasDePrueba extends PreferenciasTrayecto {
+  @override
+  Future<void> guardar(int origen, int destino) async {}
 }
