@@ -123,6 +123,39 @@ class PantallaResumen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // ---------------- TÍTULO Y RETROCESO ----------------
+            const SizedBox(height: 8),
+
+            Row(
+              children: [
+                IconButton(
+                  tooltip: 'Volver a fecha y hora',
+                  icon: const Icon(Icons.arrow_back, color: colorPrincipal),
+                  onPressed: guardando
+                      ? null
+                      : () {
+                          if (context.canPop()) {
+                            context.pop();
+                          } else {
+                            context.go('/reservar/fecha');
+                          }
+                        },
+                ),
+                const Expanded(
+                  child: Text(
+                    'Confirmación de reserva',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: colorPrincipal,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 8),
+
             const Etiqueta('Origen'),
             cajaGris(reserva.origen.nombre),
             const Etiqueta('Destino'),

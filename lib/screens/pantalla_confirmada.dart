@@ -48,7 +48,7 @@ class _PantallaConfirmadaState extends State<PantallaConfirmada> {
               color: colorPrincipal,
               size: 40,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
             const Text('¡Reserva confirmada!', style: estiloTexto),
             const SizedBox(height: 8),
             const Text(

@@ -50,6 +50,37 @@ class PantallaFecha extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // ---------------- TÍTULO Y RETROCESO ----------------
+            const SizedBox(height: 8),
+
+            Row(
+              children: [
+                IconButton(
+                  tooltip: 'Volver al formulario',
+                  icon: const Icon(Icons.arrow_back, color: colorPrincipal),
+                  onPressed: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/reservar');
+                    }
+                  },
+                ),
+                const Expanded(
+                  child: Text(
+                    'Fecha de reserva',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: colorPrincipal,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 8),
+
             // ---------------- CALENDARIO ----------------
             const Etiqueta('Fecha del viaje'),
             Container(
