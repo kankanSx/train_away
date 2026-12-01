@@ -1,7 +1,7 @@
 // =============================================================================
 // pantalla_fecha.dart  (PANTALLA 2 de 4)
 // -----------------------------------------------------------------------------
-// El usuario elige el día en un calendario y la hora de salida.
+// El usuario elige el dia en un calendario y la hora de salida.
 // La fecha y la hora se guardan en el mismo modelo que usa el formulario.
 // =============================================================================
 
@@ -20,7 +20,7 @@ import '../widgets/menu_lateral.dart';
 class PantallaFecha extends StatelessWidget {
   const PantallaFecha({super.key});
 
-  void pulsarReservar(BuildContext context) {
+  void pulsarContinuar(BuildContext context) {
     final reserva = context.read<ReservaModel>().reserva;
     // Comprobamos que el usuario haya elegido fecha y hora.
     if (reserva.fecha == null || reserva.hora == null) {
@@ -91,8 +91,8 @@ class PantallaFecha extends StatelessWidget {
         ),
       ),
       bottomNavigationBar: BotonInferior(
-        texto: 'Reservar',
-        alPulsar: () => pulsarReservar(context),
+        texto: 'Continuar',
+        alPulsar: () => pulsarContinuar(context),
       ),
     );
   }

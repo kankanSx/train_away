@@ -2,7 +2,7 @@
 // widget_test.dart
 // -----------------------------------------------------------------------------
 // Prueba automática: simula un usuario que recorre la app de principio a fin.
-// Se ejecuta con:  flutter test
+// Se ejecuta con: flutter test
 // =============================================================================
 
 import 'package:flutter/material.dart';
@@ -16,6 +16,8 @@ import 'package:train_away/services/preferencias_trayecto.dart';
 
 void main() {
   final reservar = find.widgetWithText(ElevatedButton, 'Reservar');
+  final continuar = find.widgetWithText(ElevatedButton, 'Continuar');
+
   testWidgets('Se puede navegar del formulario a la fecha y volver', (
     tester,
   ) async {
@@ -35,8 +37,8 @@ void main() {
     // Ahora estamos en la pantalla de fecha.
     expect(find.text('Fecha del viaje'), findsOneWidget);
 
-    // Si pulsamos "Reservar" sin elegir fecha, sale un aviso.
-    await tester.tap(reservar);
+    // Si pulsamos "Continuar" sin elegir fecha, sale un aviso.
+    await tester.tap(continuar);
     await tester.pump();
     expect(find.text('Elige la fecha y la hora de salida'), findsOneWidget);
   });
@@ -58,6 +60,7 @@ void main() {
       find.text('El origen y el destino no pueden ser iguales'),
       findsOneWidget,
     );
+
     // Seguimos en la misma pantalla.
     expect(find.byType(CheckboxListTile), findsNWidgets(3));
   });
@@ -66,18 +69,21 @@ void main() {
     await tester.pumpWidget(
       TrainAwayApp(crearReservasModel: crearModeloDePrueba),
     );
+
     await tester.tap(find.text('Con equipaje'));
     await tester.pump();
     await tester.tap(reservar);
     await tester.pumpAndSettle();
 
     final hoy = DateTime.now().day.toString();
+
     await tester.tap(
       find.descendant(
         of: find.byType(CalendarDatePicker),
         matching: find.text(hoy),
       ),
     );
+
     final horario = find.byType(DropdownButtonFormField<String>);
     await tester.ensureVisible(horario);
     await tester.tap(horario);
@@ -85,13 +91,13 @@ void main() {
     await tester.tap(find.text('10:30').last);
     await tester.pumpAndSettle();
 
-    await tester.tap(reservar);
+    await tester.tap(continuar);
     await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Fecha del viaje'), findsOneWidget);
 
-    await tester.tap(reservar);
+    await tester.tap(continuar);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Confirmar'));
     await tester.pumpAndSettle();
@@ -100,11 +106,12 @@ void main() {
 
     final equipaje = find.widgetWithText(CheckboxListTile, 'Con equipaje');
     expect(tester.widget<CheckboxListTile>(equipaje).value, isTrue);
+
     await tester.tap(reservar);
     await tester.pumpAndSettle();
     expect(find.text('10:30'), findsOneWidget);
 
-    await tester.tap(reservar);
+    await tester.tap(continuar);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Confirmar'));
     await tester.pumpAndSettle();
@@ -116,6 +123,7 @@ void main() {
     await tester.ensureVisible(consultar);
     await tester.tap(consultar);
     await tester.pumpAndSettle();
+
     await tester.tap(find.textContaining('Estación Norte de Madrid →'));
     await tester.pumpAndSettle();
     expect(find.text('Con equipaje'), findsOneWidget);
@@ -131,6 +139,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Estación Central de Valencia'), findsOneWidget);
+
     final barra = find.byType(NavigationBar);
     expect(tester.widget<NavigationBar>(barra).selectedIndex, 0);
 
