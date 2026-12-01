@@ -126,6 +126,22 @@ void main() {
 
     await tester.tap(find.textContaining('Estación Norte de Madrid →'));
     await tester.pumpAndSettle();
+
+    // Comprobamos que estamos en el detalle de la reserva.
+    expect(find.text('Detalle de reserva'), findsOneWidget);
+
+    // Desplazamos la pantalla hasta las opciones de viaje.
+    await tester.scrollUntilVisible(
+      find.text('Con equipaje'),
+      150.0,
+      scrollable: find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Comprobamos que la reserva conserva el servicio seleccionado.
     expect(find.text('Con equipaje'), findsOneWidget);
   });
 
