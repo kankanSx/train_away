@@ -9,32 +9,29 @@
 // =============================================================================
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../colores.dart';
 import '../models/opcion_viaje.dart';
-import '../models/reserva.dart';
+import '../models/reserva_model.dart';
+import '../models/reservas_model.dart';
 import '../widgets/boton_inferior.dart';
 import '../widgets/cabecera_train_away.dart';
 import '../widgets/etiqueta.dart';
 import '../widgets/menu_lateral.dart';
-import 'pantalla_confirmada.dart';
 
 class PantallaResumen extends StatelessWidget {
-  final Reserva reserva;
-
-  const PantallaResumen({super.key, required this.reserva});
+  const PantallaResumen({super.key});
 
   // Muestra el diálogo de confirmación del diseño.
-  void mostrarDialogoConfirmar(BuildContext context) {
+  Future<void> mostrarDialogoConfirmar(BuildContext context) async {
     // showDialog abre una ventanita encima de la pantalla actual.
-    showDialog(
+    final respuesta = await showDialog<bool>(
       context: context,
       builder: (contextoDialogo) {
         return AlertDialog(
-          title: const Text(
-            'Vas a confirmar tu reserva',
-            textAlign: TextAlign.center,
-          ),
+          title: const Text('Reserva no anulable', textAlign: TextAlign.center),
           content: const Text(
             'Una vez confirmada no podrá ser anulada. ¿Confirmas la reserva?',
             textAlign: TextAlign.center,
@@ -42,35 +39,53 @@ class PantallaResumen extends StatelessWidget {
           actionsAlignment: MainAxisAlignment.spaceEvenly,
           actions: [
             TextButton(
-              onPressed: () {
-                // Cerramos el diálogo de confirmación.
-                Navigator.pop(contextoDialogo);
-
-                // Volvemos a la primera pantalla de reserva.
-                Navigator.popUntil(context, (ruta) => ruta.isFirst);
-              },
+              onPressed: () => Navigator.pop(contextoDialogo, false),
               child: const Text('No'),
             ),
             TextButton(
-              onPressed: () {
-                Navigator.pop(contextoDialogo); // cerramos el diálogo
-                // "Sí": vamos a la pantalla final y quitamos las anteriores
-                // de la pila, para que no se pueda volver atrás a una
-                // reserva que ya está confirmada.
-                Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => PantallaConfirmada(reserva: reserva),
-                  ),
-                  (ruta) => false,
-                );
-              },
+              onPressed: () => Navigator.pop(contextoDialogo, true),
               child: const Text('Sí'),
             ),
           ],
         );
       },
     );
+
+    // Si se cierra el diálogo con Atrás, el resultado es null.
+    if (!context.mounted || respuesta == null) return;
+    if (!respuesta) {
+      context.go('/reservar');
+      return;
+    }
+
+    final borrador = context.read<ReservaModel>();
+    final reservas = context.read<ReservasModel>();
+    if (reservas.guardando) return;
+    final reserva = borrador.reserva;
+
+    bool trayectoGuardado;
+    try {
+      trayectoGuardado = await reservas.guardar(reserva);
+    } catch (_) {
+      if (!context.mounted || ModalRoute.isCurrentOf(context) != true) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo guardar la reserva. Inténtalo de nuevo.'),
+        ),
+      );
+      return;
+    }
+
+    borrador.marcarConfirmada(reserva);
+    if (!context.mounted || ModalRoute.isCurrentOf(context) != true) return;
+    if (!trayectoGuardado) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Reserva guardada. No se pudo recordar el trayecto.'),
+        ),
+      );
+    }
+    context.go('/reserva-confirmada');
   }
 
   // Función auxiliar que dibuja una caja gris con un texto dentro.
@@ -97,6 +112,9 @@ class PantallaResumen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reserva = context.watch<ReservaModel>().reserva;
+    final guardando = context.watch<ReservasModel>().guardando;
+
     return Scaffold(
       appBar: const CabeceraTrainAway(),
       endDrawer: const MenuLateral(),
@@ -105,6 +123,39 @@ class PantallaResumen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // ---------------- TÍTULO Y RETROCESO ----------------
+            const SizedBox(height: 8),
+
+            Row(
+              children: [
+                IconButton(
+                  tooltip: 'Volver a fecha y hora',
+                  icon: const Icon(Icons.arrow_back, color: colorPrincipal),
+                  onPressed: guardando
+                      ? null
+                      : () {
+                          if (context.canPop()) {
+                            context.pop();
+                          } else {
+                            context.go('/reservar/fecha');
+                          }
+                        },
+                ),
+                const Expanded(
+                  child: Text(
+                    'Confirmación de reserva',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: colorPrincipal,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 8),
+
             const Etiqueta('Origen'),
             cajaGris(reserva.origen.nombre),
             const Etiqueta('Destino'),
@@ -125,10 +176,8 @@ class PantallaResumen extends StatelessWidget {
         ),
       ),
       bottomNavigationBar: BotonInferior(
-        texto: 'Confirmar',
-        alPulsar: () {
-          mostrarDialogoConfirmar(context);
-        },
+        texto: guardando ? 'Guardando...' : 'Confirmar',
+        alPulsar: guardando ? null : () => mostrarDialogoConfirmar(context),
       ),
     );
   }
